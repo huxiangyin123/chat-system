@@ -1,0 +1,8 @@
+[async-logger][2025 03 10][debug   ][1206853] 这是一条测试日志你好
+[async-logger][2025 03 10][warning ][1206853] 这是一条测试日志你好
+[async-logger][2025 03 10][error   ][1206853] 这是一条测试日志你好
+[async-logger][2025 03 10][critical][1206853] 这是一条测试日志你好
+[async-logger][2025 03 10][debug   ][1207185] 这是一条测试日志你好
+[async-logger][2025 03 10][warning ][1207185] 这是一条测试日志你好
+[async-logger][2025 03 10][error   ][1207185] 这是一条测试日志你好
+[async-logger][2025 03 10][critical][1207185] 这是一条测试日志你好

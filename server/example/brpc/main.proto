@@ -1,0 +1,19 @@
+syntax="proto3"; //声明proto版本
+package example; //声明example命名空间
+
+option cc_generic_services = true;  //默认protobuf 能够生成rpc接口
+
+message EchoRequest
+{
+    string message = 1;
+}
+
+message EchoResponse
+{
+    string message = 1;
+}
+
+service EchoService
+{
+    rpc Echo(EchoRequest) returns(EchoResponse);
+}

@@ -1,4 +1,4 @@
-#include "../../common/asr.hpp"
+#include "../../../common/asr.hpp"
 #include<gflags/gflags.h>
 
 
@@ -13,13 +13,14 @@ DEFINE_string(secret_key,"xENNNjGia30DKyB5dNUnutXxmzp8i33U","语言平台的api�
 int main(int argc,char*argv[])
 {
     google::ParseCommandLineFlags(&argc,&argv,true);
-    Init_logger(FLAGS_mode,FLAGS_file,FLAGS_level);
+    hxy_im::Init_logger(FLAGS_mode,FLAGS_file,FLAGS_level);
 
-    ASRClient client(FLAGS_app_id,FLAGS_api_key,FLAGS_secret_key);
+    hxy_im::ASRClient client(FLAGS_app_id,FLAGS_api_key,FLAGS_secret_key);
     std::string file_content;
     aip::get_file_content("./16k.pcm", &file_content);
 
-    std::string ret = client.recognize(file_content);
+    std::string err;
+    std::string ret = client.recognize(file_content,err);
     std::cout<<ret<<std::endl;
     return 0;
 }

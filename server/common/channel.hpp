@@ -170,7 +170,7 @@ namespace hxy_im
         std::string GetServerName(const std::string &name)
         {
             auto pos = name.find_last_of('/');
-            if (pos == string::npos)
+            if (pos == std::string::npos)
             {
                 return name;
             }

@@ -1,5 +1,5 @@
 #include<iostream>
-#include "../aip-cpp-sdk/speech.h"
+#include "../../../third/include/aip-cpp-sdk/speech.h"
 
 void asr(aip::Speech& client)
 {

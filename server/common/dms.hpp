@@ -14,6 +14,7 @@ namespace hxy_im
     class DMSClient
     {
     public:
+        using ptr = std::shared_ptr<DMSClient>;
         DMSClient(const std::string &accesskey_id,
                   const std::string &accesskey_secret)
         {

@@ -30,11 +30,11 @@ namespace hxy_im
         global_default_logger->set_pattern("[%n][%H:%M:%S][%-8l][%t]%v");
     }
 
-#define LOG_TRACE(format, ...) global_default_logger->trace(std::string(" {}:{} ") + format, __FILE__, __LINE__, ##__VA_ARGS__);
-#define LOG_INFO(format, ...) global_default_logger->info(std::string(" {}:{} ") + format, __FILE__, __LINE__, ##__VA_ARGS__);
-#define LOG_DEBUG(format, ...) global_default_logger->debug(std::string(" {}:{} ") + format, __FILE__, __LINE__, ##__VA_ARGS__);
-#define LOG_WARN(format, ...) global_default_logger->warn(std::string(" {}:{} ") + format, __FILE__, __LINE__, ##__VA_ARGS__);
-#define LOG_ERROR(format, ...) global_default_logger->error(std::string(" {}:{} ") + format, __FILE__, __LINE__, ##__VA_ARGS__);
-#define LOG_FATAL(format, ...) global_default_logger->critical(std::string(" {}:{} ") + format, __FILE__, __LINE__, ##__VA_ARGS__);
+#define LOG_TRACE(format, ...) hxy_im::global_default_logger->trace(std::string(" {}:{} ") + format, __FILE__, __LINE__, ##__VA_ARGS__);
+#define LOG_INFO(format, ...) hxy_im::global_default_logger->info(std::string(" {}:{} ") + format, __FILE__, __LINE__, ##__VA_ARGS__);
+#define LOG_DEBUG(format, ...) hxy_im::global_default_logger->debug(std::string(" {}:{} ") + format, __FILE__, __LINE__, ##__VA_ARGS__);
+#define LOG_WARN(format, ...) hxy_im::global_default_logger->warn(std::string(" {}:{} ") + format, __FILE__, __LINE__, ##__VA_ARGS__);
+#define LOG_ERROR(format, ...) hxy_im::global_default_logger->error(std::string(" {}:{} ") + format, __FILE__, __LINE__, ##__VA_ARGS__);
+#define LOG_FATAL(format, ...) hxy_im::global_default_logger->critical(std::string(" {}:{} ") + format, __FILE__, __LINE__, ##__VA_ARGS__);
 
 }

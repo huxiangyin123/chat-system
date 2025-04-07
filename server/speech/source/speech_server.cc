@@ -27,7 +27,7 @@ int main(int argc,char*argv[])
 
     hxy_im::SpeechServerBuilder ssb;
     ssb.make_asr_object(FLAGS_app_id,FLAGS_api_key,FLAGS_secret_key);
-    ssb.make_rpc_object(FLAGS_listen_port,FLAGS_timeout,FLAGS_nums_threads,FLAGS_storage_path);
+    ssb.make_rpc_object(FLAGS_listen_port,FLAGS_timeout,FLAGS_nums_threads);
     ssb.make_reg_object(FLAGS_etcd_host,FLAGS_basedir+FLAGS_instance_name,FLAGS_access_host);
     ssb.build()->start();
     return 0;

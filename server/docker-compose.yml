@@ -1,0 +1,220 @@
+version: '3.8'
+
+services:
+  etcd:
+    image: quay.io/coreos/etcd:v3.3.25
+    container_name: etcd-service
+    environment:
+      - ETCD_NAME=etcd-s1
+      - ETCD_DATA_DIR=/var/lib/etcd
+      - ETCD_LISTEN_CLIENT_URLS=http://0.0.0.0:2379
+      - ETCD_ADVERTISE_CLIENT_URLS=http://0.0.0.0:2379
+    volumes:
+        # 1. 希望容器内的程序能够访问宿主机上的文件
+        # 2. 希望容器内程序运行所产生的数据文件能落在宿主机上
+      - ./middle/data/etcd:/var/lib/etcd:rw
+    ports:
+      - 2379:2379
+    restart: always
+
+  mysql:
+    image: mysql:8.0.41
+    container_name: mysql-service
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+    volumes:
+      - ./sql:/docker-entrypoint-initdb.d/:rw
+      - ./middle/data/mysql:/var/lib/mysql:rw
+    ports:
+      - 3306:3306
+    restart: always
+
+  rabbitmq:
+    image: rabbitmq:3.8.3
+    container_name: rabbitmq-service
+    environment:
+      RABBITMQ_DEFAULT_USER: root
+      RABBITMQ_DEFAULT_PASS: 123456
+    volumes:
+      - ./middle/data/rabbitmq:/var/lib/rabbitmq:rw
+    ports:
+      - 5672:5672
+    restart: always
+
+  redis:
+    image: redis:5.0.7
+    container_name: redis-service
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+    volumes:
+      - ./middle/data/redis:/var/lib/redis:rw
+    ports:
+      - 6379:6379
+    restart: always
+
+  elasticsearch:
+    image: elasticsearch:7.17.21
+    container_name: elasticsearch-service
+    environment:
+      - "discovery.type=single-node"
+    volumes:
+      - ./middle/data/elasticsearch:/data:rw
+    ports:
+      - 9200:9200
+      - 9300:9300
+    restart: always
+
+
+  file_server:
+    build: ./file  # 使用拉去的镜像使用image dockerfile制作的镜像使用build
+    container_name: file_server-service
+    volumes:     
+      # 1. 希望容器内的程序能够访问宿主机上的文件
+      # 2. 希望容器内程序运行所产生的数据文件能落在宿主机上
+      # 挂载的信息： entrypoint.sh文件 数据目录(im/logs, im/data), 配置文件
+      - ./conf/file_server.conf:/im/conf/file_server.conf
+      - ./middle/data/logs:/im/logs:rw
+      - ./middle/data/data:/im/data:rw
+      - ./entrypoint.sh:/im/bin/entrypoint.sh
+    ports:
+      - 10002:10002
+    restart: always
+    entrypoint: 
+    # entrypoint指令跟dockerfile中的cmd差不多 也是执行前面的配置后执行下面的语句并允许
+      /im/bin/entrypoint.sh -h 192.168.244.128 -p 2379 -c "/im/bin/file_server -flagfile=/im/conf/file_server.conf"
+    depends_on:
+      - etcd
+    
+  friend_server:
+    build: ./friend  # 使用拉去的镜像使用image dockerfile制作的镜像使用build
+    container_name: friend_server-service
+    volumes:     
+      # 1. 希望容器内的程序能够访问宿主机上的文件
+      # 2. 希望容器内程序运行所产生的数据文件能落在宿主机上
+      # 挂载的信息： entrypoint.sh文件 数据目录(im/logs, im/data), 配置文件
+      - ./conf/friend_server.conf:/im/conf/friend_server.conf
+      - ./middle/data/logs:/im/logs:rw
+      - ./middle/data/data:/im/data:rw
+      - ./entrypoint.sh:/im/bin/entrypoint.sh
+    ports:
+      - 10006:10006
+    restart: always    
+    depends_on:
+      - etcd
+      - elasticsearch
+      - mysql
+    entrypoint: 
+    # entrypoint指令跟dockerfile中的cmd差不多 也是执行前面的配置后执行下面的语句并允许
+      /im/bin/entrypoint.sh -h 192.168.244.128 -p 2379,9200,3306 -c "/im/bin/friend_server -flagfile=/im/conf/friend_server.conf"
+
+
+  gateway_server:
+    build: ./gateway  # 使用拉去的镜像使用image dockerfile制作的镜像使用build
+    container_name: gateway_server-service
+    volumes:     
+      # 1. 希望容器内的程序能够访问宿主机上的文件
+      # 2. 希望容器内程序运行所产生的数据文件能落在宿主机上
+      # 挂载的信息： entrypoint.sh文件 数据目录(im/logs, im/data), 配置文件
+      - ./conf/gateway_server.conf:/im/conf/gateway_server.conf
+      - ./middle/data/logs:/im/logs:rw
+      - ./middle/data/data:/im/data:rw
+      - ./entrypoint.sh:/im/bin/entrypoint.sh
+    ports:
+      - 9000:9000
+      - 9001:9001
+    restart: always    
+    depends_on:
+      - etcd
+      - redis
+    entrypoint: 
+    # entrypoint指令跟dockerfile中的cmd差不多 也是执行前面的配置后执行下面的语句并允许
+      /im/bin/entrypoint.sh -h 192.168.244.128 -p 2379,6379 -c "/im/bin/gateway_server -flagfile=/im/conf/gateway_server.conf"
+
+  transmite_server:
+    build: ./transmite  # 使用拉去的镜像使用image dockerfile制作的镜像使用build
+    container_name: transmite_server-service
+    volumes:     
+      # 1. 希望容器内的程序能够访问宿主机上的文件
+      # 2. 希望容器内程序运行所产生的数据文件能落在宿主机上
+      # 挂载的信息： entrypoint.sh文件 数据目录(im/logs, im/data), 配置文件
+      - ./conf/transmite_server.conf:/im/conf/transmite_server.conf
+      - ./middle/data/logs:/im/logs:rw
+      - ./middle/data/data:/im/data:rw
+      - ./entrypoint.sh:/im/bin/entrypoint.sh
+    ports:
+      - 10004:10004
+    restart: always    
+    depends_on:
+      - etcd
+      - mysql
+      - rabbitmq
+    entrypoint: 
+    # entrypoint指令跟dockerfile中的cmd差不多 也是执行前面的配置后执行下面的语句并允许
+      /im/bin/entrypoint.sh -h 192.168.244.128 -p 2379,3306,5672 -c "/im/bin/transmite_server -flagfile=/im/conf/transmite_server.conf"
+
+  message_server:
+    build: ./message  # 使用拉去的镜像使用image dockerfile制作的镜像使用build
+    container_name: message_server-service
+    volumes:     
+      # 1. 希望容器内的程序能够访问宿主机上的文件
+      # 2. 希望容器内程序运行所产生的数据文件能落在宿主机上
+      # 挂载的信息： entrypoint.sh文件 数据目录(im/logs, im/data), 配置文件
+      - ./conf/message_server.conf:/im/conf/message_server.conf
+      - ./middle/data/logs:/im/logs:rw
+      - ./middle/data/data:/im/data:rw
+      - ./entrypoint.sh:/im/bin/entrypoint.sh
+    ports:
+      - 10005:10005
+    restart: always    
+    depends_on:
+      - etcd
+      - mysql
+      - rabbitmq
+      - elasticsearch
+    entrypoint: 
+    # entrypoint指令跟dockerfile中的cmd差不多 也是执行前面的配置后执行下面的语句并允许
+      /im/bin/entrypoint.sh -h 192.168.244.128 -p 2379,3306,5672,9200 -c "/im/bin/message_server -flagfile=/im/conf/message_server.conf"
+
+  speech_server:
+    build: ./speech  # 使用拉去的镜像使用image dockerfile制作的镜像使用build
+    container_name: speech_server-service
+    volumes:     
+      # 1. 希望容器内的程序能够访问宿主机上的文件
+      # 2. 希望容器内程序运行所产生的数据文件能落在宿主机上
+      # 挂载的信息： entrypoint.sh文件 数据目录(im/logs, im/data), 配置文件
+      - ./conf/speech_server.conf:/im/conf/speech_server.conf
+      - ./middle/data/logs:/im/logs:rw
+      - ./middle/data/data:/im/data:rw
+      - ./entrypoint.sh:/im/bin/entrypoint.sh
+    ports:
+      - 10001:10001
+    restart: always    
+    depends_on:
+      - etcd
+    entrypoint: 
+    # entrypoint指令跟dockerfile中的cmd差不多 也是执行前面的配置后执行下面的语句并允许
+      /im/bin/entrypoint.sh -h 192.168.244.128 -p 2379 -c "/im/bin/speech_server -flagfile=/im/conf/speech_server.conf"
+
+  
+  user_server:
+    build: ./user  # 使用拉去的镜像使用image dockerfile制作的镜像使用build
+    container_name: user_server-service
+    volumes:     
+      # 1. 希望容器内的程序能够访问宿主机上的文件
+      # 2. 希望容器内程序运行所产生的数据文件能落在宿主机上
+      # 挂载的信息： entrypoint.sh文件 数据目录(im/logs, im/data), 配置文件
+      - ./conf/user_server.conf:/im/conf/user_server.conf
+      - ./middle/data/logs:/im/logs:rw
+      - ./middle/data/data:/im/data:rw
+      - ./entrypoint.sh:/im/bin/entrypoint.sh
+    ports:
+      - 10003:10003
+    restart: always    
+    depends_on:
+      - etcd
+      - mysql
+      - elasticsearch
+      - redis
+    entrypoint: 
+    # entrypoint指令跟dockerfile中的cmd差不多 也是执行前面的配置后执行下面的语句并允许
+      /im/bin/entrypoint.sh -h 192.168.244.128 -p 2379,3306,9200,6379 -c "/im/bin/user_server -flagfile=/im/conf/user_server.conf"

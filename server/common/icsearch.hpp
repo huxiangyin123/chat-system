@@ -117,8 +117,8 @@ namespace hxy_im
             : _client(client), _name(name), _type(type)
         {
         }
-
-        ESInsert &append(const std::string &key, const std::string &val)
+        template<typename T>
+        ESInsert &append(const std::string &key, const T &val)
         {
             _items[key] = val;
             return *this;
@@ -144,7 +144,7 @@ namespace hxy_im
             }
             catch (const std::exception &e)
             {
-                LOG_DEBUG("新增数据{}失败:{}", _name, e.what());
+                LOG_DEBUG("新增数据{}失败:{}", body, e.what());
                 return false;
             }
             return true;
@@ -158,10 +158,10 @@ namespace hxy_im
     };
 
     // es删除数据
-    class ESRmove
+    class ESRemove
     {
     public:
-        ESRmove(std::shared_ptr<elasticlient::Client> client,
+        ESRemove(std::shared_ptr<elasticlient::Client> client,
                 const std::string &name, const std::string &type = "_doc")
             : _client(client), _name(name), _type(type)
         {
@@ -216,9 +216,27 @@ namespace hxy_im
         {
             Json::Value fields;
             fields[key] = val;
+            Json::Value terms;
+            terms["match"] = fields;
+            _should.append(terms);
+            return *this;
+        }
+        ESSearch &append_must_term(const std::string &key, const std::string &val)
+        {
+            Json::Value fields;
+            fields[key] = val;
+            Json::Value match;
+            match["term"] = fields;
+            _must.append(match);
+            return *this;
+        }
+        ESSearch &append_must_match(const std::string &key, const std::string &val)
+        {
+            Json::Value fields;
+            fields[key] = val;
             Json::Value match;
             match["match"] = fields;
-            _should.append(match);
+            _must.append(match);
             return *this;
         }
         Json::Value Search()
@@ -228,6 +246,8 @@ namespace hxy_im
                 cond["must_not"] = _must_not;
             if (_should.empty() == false)
                 cond["should"] = _should;
+            if (_must.empty() == false)
+                cond["must"] = _must;
             Json::Value query;
             query["bool"] = cond;
             Json::Value root;
@@ -274,6 +294,7 @@ namespace hxy_im
         std::string _type;
         Json::Value _must_not;
         Json::Value _should;
+        Json::Value _must;
         std::shared_ptr<elasticlient::Client> _client;
     };
 

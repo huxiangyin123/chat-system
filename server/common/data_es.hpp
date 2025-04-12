@@ -5,6 +5,7 @@
 #include"icsearch.hpp"
 #include"user.hxx"
 #include"logger.hpp"
+#include"message.hxx"
 
 namespace hxy_im
 {
@@ -97,4 +98,99 @@ namespace hxy_im
             const std::string _avatar_key = "avatar_id";    //用户头像id
             std::shared_ptr<elasticlient::Client> _es_client;  
     };
+
+    class ESmessage
+    {
+        public:
+            using ptr = std::shared_ptr<ESmessage>;
+            ESmessage(const std::shared_ptr<elasticlient::Client>& es_client):_es_client(es_client)
+            {}
+            bool createIndex()
+            {
+                bool ret = ESIndex(_es_client,"message")
+                    .append(_user_id,"keyword","standard",false)
+                    .append(_message_id,"keyword","standard",false)
+                    .append(_create_time,"long","standard",false)
+                    .append(_chat_session_id,"keyword","standard",true)
+                    .append(_content)
+                    .create();
+                if(ret == false)
+                {
+                    LOG_ERROR("消息信息索引创建失败~");
+                    return false;
+                }
+                LOG_DEBUG("消息信息索引创建成功");
+                return true;
+            }
+            bool appendData(
+                const std::string& user_id,
+                const std::string& message_id,
+                const Json::Int& create_time,
+                const std::string& chat_session_id,
+                const std::string& content
+            ){
+                auto ret =ESInsert(_es_client,"message")
+                    .append(_user_id,user_id)
+                    .append(_message_id,message_id)
+                    .append(_create_time,create_time)
+                    .append(_chat_session_id,chat_session_id)
+                    .append(_content,content)
+                    .insert(user_id);
+                if(ret == false)
+                {
+                    LOG_ERROR("消息数据插入/更新失败");
+                    return false;
+                }
+                LOG_DEBUG("消息数据插入/更新成功");
+                return true;
+            }
+            bool remove(const std::string &mid) {
+                bool ret = ESRemove(_es_client, "message").remove(mid);
+                if (ret == false) {
+                    LOG_ERROR("消息数据删除失败!");
+                    return false;
+                }
+                LOG_INFO("消息数据删除成功!");
+                return true;
+            }
+            std::vector<hxy_im::message> search(const std::string& key,const std::string& ssid)
+            {
+                std::vector<hxy_im::message> msg;
+                Json::Value json_user = ESSearch (_es_client,"message")
+                .append_must_term(_chat_session_id+".keyword",ssid)
+                .append_must_match(_content,key)
+                .Search();
+                if(json_user.isArray() == false)
+                {
+                    LOG_ERROR("数据为空或者数据不是数组类型");
+                    return msg;
+                }
+                LOG_DEBUG("检索的条数为：{}",json_user.size());
+                for(int i = 0;i<json_user.size();i++)
+                {
+                    hxy_im::message message;
+                    message.user_id(json_user[i]["_source"][_user_id].asString());
+                    message.message_id(json_user[i]["_source"][_message_id].asString());
+                    message.create_time(
+                        boost::posix_time::ptime(
+                            boost::posix_time::from_time_t(
+                                json_user[i]["_source"][_create_time].asInt64()
+                            )
+                        )
+                    );
+                    message.session_id(json_user[i]["_source"][_chat_session_id].asString());
+                    message.message_content(json_user[i]["_source"][_content].asString());
+                    msg.push_back(message);
+                }
+                return msg;
+            }
+        private:
+            const std::string _user_id = "user_id";     //用户id
+            const std::string _message_id = "message_id";  //用户签名信息
+            const std::string _create_time = "create_time";     //用户手机号
+            const std::string _chat_session_id = "chat_session_id";   //用户昵称
+            const std::string _content = "content";    //用户头像id
+            std::shared_ptr<elasticlient::Client> _es_client;
+    };
+
 }

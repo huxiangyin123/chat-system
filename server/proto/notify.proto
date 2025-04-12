@@ -4,11 +4,11 @@ import "base.proto";
 option cc_generic_services = true;
 
 enum NotifyType {
-    FRIEND_ADD_APPLY_NOTIFY = 0;
-    FRIEND_ADD_PROCESS_NOTIFY = 1;
-    CHAT_SESSION_CREATE_NOTIFY = 2;
-    CHAT_MESSAGE_NOTIFY = 3;
-    FRIEND_REMOVE_NOTIFY = 4;
+    FRIEND_ADD_APPLY_NOTIFY = 0;    //好友申请通知
+    FRIEND_ADD_PROCESS_NOTIFY = 1;  //好友添加处理通知
+    CHAT_SESSION_CREATE_NOTIFY = 2; //聊天会话创建通知
+    CHAT_MESSAGE_NOTIFY = 3;    //聊天信息推送通知
+    FRIEND_REMOVE_NOTIFY = 4;   //好友删除通知
 } 
 message NotifyFriendAddApply {
     UserInfo user_info = 1; //申请人信息
@@ -27,7 +27,7 @@ message NotifyNewMessage {
     MessageInfo message_info = 1; //新消息
 } 
 message NotifyMessage {
-    optional string notify_event_id = 1;//通知事件操作 id（有则填无则忽略）
+    string notify_event_id = 1;//通知事件操作 id（有则填无则忽略）
     NotifyType notify_type = 2;//通知事件类型
     oneof notify_remarks { //事件备注信息
         NotifyFriendAddApply friend_add_apply = 3;

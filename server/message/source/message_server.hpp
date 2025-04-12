@@ -36,6 +36,7 @@ namespace hxy_im
                 _es_message_client->createIndex();  //创建索引
             }
             ~MsgStorageServiceImpl() {}
+
             virtual void GetHistoryMsg(google::protobuf::RpcController *controller,
                             const ::hxy_im::GetHistoryMsgReq *request,
                             ::hxy_im::GetHistoryMsgRsp *response,
@@ -58,8 +59,9 @@ namespace hxy_im
                 auto msg_lists = _mysql_message_client->range(ssid,stime,etime);
                 if(msg_lists.empty() == true)
                 {
-                    LOG_ERROR("{} 按时间范围获取数据信息错误{}:{}-{}",rid,ssid,request->start_time(),request->over_time());
-                    return resp_err_ret(rid,"按时间范围获取数据信息错误");
+                    response->set_request_id(rid);
+                    response->set_success(true);
+                    return ;
                 }
                 // 3. 循环构造完整消息（从用户子服务获取消息的发送者用户信息，从文件子服务获取文件/语音/图片数据）
                 //从文件子服务获取file_id的数据内容
@@ -245,8 +247,9 @@ namespace hxy_im
                 auto msg_lists = _es_message_client->search(wkey,ssid); 
                 if(msg_lists.empty() == true)
                 {
-                    LOG_ERROR("{} 向es服务器获取文本数据错误{}:{}",rid,ssid,wkey);
-                    return resp_err_ret(rid,"向es服务器获取文本数据错误");
+                    response->set_request_id(rid);
+                    response->set_success(true);
+                    return ;
                 }
                 // 3. 循环从数据库根据消息 ID 获取消息简息（
                 //     消息 ID，消息类型，会话 ID，发送者ID，产生时间，文本消息内容，文件消息元数据）。

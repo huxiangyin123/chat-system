@@ -74,6 +74,8 @@
         "regex": "cpp",
         "shared_mutex": "cpp",
         "codecvt": "cpp",
-        "future": "cpp"
+        "future": "cpp",
+        "forward_list": "cpp",
+        "*.ipp": "cpp"
     }
 }

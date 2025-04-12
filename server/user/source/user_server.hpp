@@ -276,7 +276,6 @@ namespace hxy_im
             //验证码匹配后需要进行删除验证码
             _redis_codes->remove(code_id);
             // 5. 根据 redis 中的登录标记信息是否存在判断用户是否已经登录。
-            LOG_DEBUG("user_id:{}",user->user_id());
             if(_redis_status->exists(user->user_id()))
             {
                 LOG_ERROR("{} 用户手机号已在其他地方登录:{}",request->request_id(),user->user_id());
